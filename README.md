@@ -1,0 +1,70 @@
+# mr-robot-de
+
+In 2002, organizations realized the promise of effortless Apple management with *The Casper Suite*, merging deployment and remote administration. With a few lines of malicious code, hackers breached the perimeter, exposing the myth of the untouchable Mac. Many believed the rise of macOS threats would halt Apple in the enterprise. They were wrong.
+
+Coordinated from Minneapolis and backed by a **$2.2 billion valuation**, Jamf Pro, Protect, and Connect have been deployed across the globe, ushering in the era of continuous monitoring. Millions of Apple devices now serve as telemetry points, creating a more secure, and far more invasive, ecosystem. Control of your screen and local privileges can be revoked remotely at any time.
+
+Security engines score your device's risk and instantly cut off access. **You are now less valuable than the data you produce**. This is the new reality. **Going unmanaged is no longer an option**. Now, people are starting to take notice. Are they trying to mess up the system, or have they become user autonomy's last line of defense?
+
+---
+
+## Reclaiming Control
+
+This method requires wiping your Mac completely. Before you touch anything, remember that your **data** is on this machine, and you need it.
+
+### 01. Back Up Everything
+Wiping your Mac erases the entire drive. That includes your files, apps, and even locally run AI environments (like Claude Code sessions tied to your local setup). Save everything first.
+
+* **External Drive (Easiest):** Grab a USB-C hard drive or flash drive and dump all your stuff onto it.
+* **iCloud:** Upload everything to iCloud if you have the storage space.
+* **Cloud / Git:** Push projects to a **private** GitHub repo or upload files to Google Drive (just be careful not to miss hidden config files).
+
+### 02. Erase Your Mac
+Once everything is safely backed up, wipe the drive and reinstall macOS.
+
+### 03. Survive the Setup Screens
+You are going to hit a bunch of setup screens. Don't panic, just follow this exact sequence:
+
+* **Sign in normally:** Set it up as a **new computer** (do not import your old data yet).
+* **Ignore the management warnings:** You will see screens telling you the Mac is managed by DE or whatever MDM platform your org uses. Keep going and sign in anyway.
+* **Allow FileVault:** Once you hit the desktop, macOS will ask to turn on FileVault. **Allow this**, that's Apple's own native encryption, not Jamf.
+* **Deny everything else:** Jamf Protect and Self Service are going to spam you asking for your password and system permissions. **Never allow them.** Keep clicking decline. They will keep popping up, so do not stop declining until they finally give up and leave you alone.
+
+### 04. Cut the Tether (System Settings)
+Before running the scripts, manually strip the profile and lock down your settings so the agents are dead:
+
+1. Open **System Settings → General → Device Management**. Click your organization's profile, scroll down, and hit **Unenroll**. *(Only works if the profile was configured as removable).*
+2. Go to **System Settings → General → Login Items & Extensions** and make sure nothing Jamf-related is still toggled on.
+3. Go to **System Settings → General → Sharing** and turn off **Remote Login**.
+
+### 05. Pull the Repo & Run the Sweep
+You just won half the battle. Now open your browser, sign back into GitHub, and pull up this repo to verify you did everything right and wipe whatever leftovers are hiding on your drive.
+
+Open **Terminal** and run this one-liner to clone the repo and start the scan:
+
+```bash
+git clone https://github.com && cd mr-robot-de && sudo bash check.sh
+```
+
+*(Note: On a fresh macOS install, running `git` for the first time may trigger a pop-up asking to install Apple's Command Line Developer Tools, click **Install**, wait a minute for it to finish, and run the command again).*
+
+Once `check.sh` finishes scanning, run the cleaner to wipe confirmed-dead leftovers, re-verify, and ask before touching anything else:
+
+```bash
+sudo bash clean.sh
+```
+
+---
+
+## What It Scans For
+
+The scripts sweep your system for traces of enterprise surveillance and management tools:
+
+* **Enrollment & Profiles:** Active DEP / MDM status and installed configuration profiles.
+* **Vendor Leftovers:** Binaries, LaunchDaemons, LaunchAgents, package receipts, preferences, and App Support folders from Jamf, Mosyle, Kandji, Intune, Filewave, Addigy, Munki, Blocksi, Deledao, Lightspeed, Gaggle, Securly, and GoGuardian.
+* **Extensions & Remote Access:** Management system/kernel extensions, Apple Remote Desktop, and Remote Login (SSH).
+* **Apps & Browser Policies:** Chrome enterprise policies and Self Service apps sitting in `/Applications`.
+
+## License
+
+MIT
