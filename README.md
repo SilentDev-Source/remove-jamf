@@ -48,6 +48,20 @@ git clone https://github.com/SilentDev-Source/remove-jamf.git && cd remove-jamf 
 
 *(Note: On a fresh macOS install, running `git` for the first time may trigger a pop-up asking to install Apple's Command Line Developer Tools, click **Install**, wait a minute for it to finish, and run the command again).*
 
+**Seeing `xcode-select: note: no developer tools were found`?** That just means `git` isn't installed yet. Two ways past it:
+
+- **Install the tools** (not full Xcode, just the small command-line package), then re-run the clone one-liner:
+
+```bash
+xcode-select --install
+```
+
+- **Or skip `git` entirely — no install needed.** On this repo's page, click the green **Code** button → **Download ZIP**, unzip it (double-click), then run:
+
+```bash
+cd ~/Downloads/remove-jamf-main && sudo bash check.sh
+```
+
 Once `check.sh` finishes scanning, run the cleaner to wipe confirmed-dead leftovers, re-verify, and ask before touching anything else:
 
 ```bash
