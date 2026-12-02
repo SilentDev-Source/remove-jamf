@@ -1,4 +1,4 @@
-# mr-robot-de
+# jamf-removable
 
 In 2002, organizations realized the promise of effortless Apple management with *The Casper Suite*, merging deployment and remote administration. With a few lines of malicious code, hackers breached the perimeter, exposing the myth of the untouchable Mac. Many believed the rise of macOS threats would halt Apple in the enterprise. They were wrong.
 
