@@ -43,7 +43,7 @@ You just won half the battle. Now open your browser, sign back into GitHub, and 
 Open **Terminal** and run this one-liner to clone the repo and start the scan:
 
 ```bash
-git clone https://github.com && cd mr-robot-de && sudo bash check.sh
+git clone https://github.com/SilentDev-Source/mr-robot-de.git && cd mr-robot-de && sudo bash check.sh
 ```
 
 *(Note: On a fresh macOS install, running `git` for the first time may trigger a pop-up asking to install Apple's Command Line Developer Tools, click **Install**, wait a minute for it to finish, and run the command again).*
