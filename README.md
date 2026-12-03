@@ -68,6 +68,38 @@ Once `check.sh` finishes scanning, run the cleaner to wipe confirmed-dead leftov
 sudo bash clean.sh
 ```
 
+### 06. Still Says "Active Management"? Remove the Live Agent
+
+`clean.sh` stops and refuses to delete anything if it finds a **live** agent still running — on purpose, so it never half-breaks a login window. You'll see this when the scan reports things like:
+
+- `jamf binary present at /usr/local/bin/jamf (ACTIVE)`
+- `launchd item: /Library/LaunchDaemons/com.jamf.management.daemon.plist (ACTIVE)` (and others)
+
+That means the Jamf agent itself is still installed and loaded — you unenrolled from the MDM server, but the local agent survived (this happens if the decline-popups step in **03** didn't fully strip it). Confirm you're already unenrolled first: the scan must show `Enrolled via DEP: No` and `MDM enrollment: No`. If it does, Jamf's own built-in uninstaller removes the binary, daemons, and agents in one shot:
+
+```bash
+sudo jamf removeFramework
+```
+
+**Next steps after that:**
+
+1. Re-run the scan to confirm the live agent is gone:
+
+```bash
+sudo bash check.sh
+```
+
+   The `ACTIVE` lines and the `/usr/local/bin/jamf` line should be gone now. What's left will be dead receipts and leftover folders.
+2. Run the cleaner again — this time it has no live agent to stop on, so it clears the dead leftovers:
+
+```bash
+sudo bash clean.sh
+```
+
+3. If `check.sh` still flags configuration profiles, open **System Settings → General → Device Management** (or **Privacy & Security → Profiles**) and remove any that are left. Note: profiles named `com.apple.ManagedSettings` are macOS **Screen Time**, not Jamf — leave those unless you set up Screen Time restrictions you want gone.
+
+> Only run `removeFramework` if the machine is genuinely yours and already unenrolled (`MDM enrollment: No`). It removes orphaned local software, not a live MDM tie. If you're still enrolled, this doesn't apply — talk to whoever manages the device.
+
 ---
 
 ## What It Scans For
