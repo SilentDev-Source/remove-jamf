@@ -10,6 +10,7 @@ GREEN="\033[0;32m"; RED="\033[0;31m"; YELLOW="\033[0;33m"; BOLD="\033[1m"; RESET
 ok()   { echo -e "  ${GREEN}OK${RESET}   $1"; }
 warn() { echo -e "  ${YELLOW}WARN${RESET} $1"; }
 bad()  { echo -e "  ${RED}FOUND${RESET} $1"; }
+note() { echo -e "  ${YELLOW}note${RESET} $1"; }  # harmless, informational
 hdr()  { echo; echo -e "${BOLD}== $1 ==${RESET}"; }
 
 IS_ROOT=false
@@ -38,8 +39,16 @@ run_checks() {
     if echo "$PROF" | grep -qi "no configuration profiles"; then
       ok "No profiles installed."
     else
-      bad "Profiles are installed — review manually (System Settings > Privacy & Security > Profiles)."
-      ANY_ACTIVE=true
+      # Separate macOS Screen Time (com.apple.ManagedSettings / ScreenTime) from
+      # real enterprise/MDM profiles. Screen Time is a personal setting, not management.
+      IDS=$(echo "$PROF" | grep -o 'profileIdentifier: [^[:space:]]*' | awk '{print $2}')
+      NON_SCREENTIME=$(echo "$IDS" | grep -viE 'com\.apple\.(ManagedSettings|ScreenTime|screentime)' | grep -v '^$')
+      if [ -z "$NON_SCREENTIME" ] && [ -n "$IDS" ]; then
+        ok "Only macOS Screen Time profiles present (personal setting, not enterprise management)."
+      else
+        bad "Non-Screen-Time profiles installed — review manually (System Settings > Privacy & Security > Profiles)."
+        ANY_ACTIVE=true
+      fi
     fi
   else
     warn "Skipped (needs sudo)."
@@ -52,7 +61,7 @@ run_checks() {
     if [ -n "$HITS" ]; then
       FOUND_VENDOR=true
       while read -r h; do
-        [ -n "$h" ] && { bad "package receipt: $h"; DEAD_FILES+=("pkgreceipt:$h"); }
+        [ -n "$h" ] && { note "install record only (harmless, does nothing): $h"; DEAD_FILES+=("pkgreceipt:$h"); }
       done <<< "$HITS"
     fi
 
@@ -139,6 +148,15 @@ run_checks() {
   fi
 }
 
+# True only if every dead leftover is a package receipt (inert install record).
+only_receipts() {
+  [ "${#DEAD_FILES[@]}" -gt 0 ] || return 1
+  for f in "${DEAD_FILES[@]}"; do
+    [ "${f%%:*}" = "pkgreceipt" ] || return 1
+  done
+  return 0
+}
+
 print_summary() {
   hdr "SUMMARY"
   if $ANY_ACTIVE; then
@@ -146,16 +164,35 @@ print_summary() {
     echo "  Nothing here touches that automatically. On a school-owned device that's"
     echo "  normal — removing it yourself can violate policy or break things. Talk"
     echo "  to IT if you think it shouldn't be there."
-  else
-    echo -e "  ${GREEN}${BOLD}No active management found.${RESET}"
+    if [ "${#DEAD_FILES[@]}" -gt 0 ]; then
+      echo
+      echo -e "  ${YELLOW}${#DEAD_FILES[@]} dead leftover(s) found (no live agent attached):${RESET}"
+      for f in "${DEAD_FILES[@]}"; do echo "    - ${f#*:}"; done
+    fi
+    return
   fi
 
-  if [ "${#DEAD_FILES[@]}" -gt 0 ]; then
+  # Nothing active from here down.
+  if [ "${#DEAD_FILES[@]}" -eq 0 ]; then
+    echo -e "  ${GREEN}${BOLD}You are fully clean.${RESET}"
+    echo "  No active management, no agents, no leftovers. Nothing to do."
+  elif only_receipts; then
+    echo -e "  ${GREEN}${BOLD}You are clean — nothing is managing or watching this Mac.${RESET}"
+    echo
+    echo -e "  The only traces left are ${BOLD}${#DEAD_FILES[@]} install record(s) (package receipts)${RESET}:"
+    for f in "${DEAD_FILES[@]}"; do echo "    - ${f#*:}"; done
+    echo
+    echo "  A receipt is just a note in /var/db/receipts/ saying a .pkg was installed"
+    echo "  once. It is NOT a program — it can't run, has no startup entry, and sends"
+    echo "  nothing anywhere. The actual software is already gone. These are safe to"
+    echo "  ignore. To tidy them up anyway, run:  sudo bash clean.sh"
+    echo "  (Want proof first? Run:  bash prove-receipts.sh)"
+  else
+    echo -e "  ${GREEN}${BOLD}No active management found.${RESET}"
     echo
     echo -e "  ${YELLOW}${#DEAD_FILES[@]} dead leftover(s) found (no live agent attached):${RESET}"
     for f in "${DEAD_FILES[@]}"; do echo "    - ${f#*:}"; done
-  else
-    echo "  No dead leftovers found."
+    echo "  Safe to remove with:  sudo bash clean.sh"
   fi
 }
 
